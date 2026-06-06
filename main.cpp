@@ -6,11 +6,18 @@ int main() {
     const int h = 600;
     const int r_circl = 80;
 
-    int x_diff = 0;
-    int y_diff = 0;
-    float diff = 0;
-
+    int x = 0;
+    int y = 0;
+    float dist = 0;
     const int speed = 5;
+    bool error = false;
+
+    enum Mode{
+        Keys,
+        External
+    };
+    // Modus festlegen: Keys für Tasteneingabe, External für externe Werte (z.B. Sensoren)
+    const Mode mode = External;
 
     //Fenster initialisieren (Breite, Höhe, Titel)
     InitWindow(b, h, "Positionvisualisierung");
@@ -23,19 +30,35 @@ int main() {
 
     // Die Hauptschleife (läuft, bis das Fenster geschlossen wird)
     while (!WindowShouldClose()) {
+        error = false;
         
-        // Berechnung der Bewegung basierend auf den gedrückten Tasten
-        if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) x_diff += speed;
-        if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  x_diff -= speed;
-        if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S))  y_diff += speed;
-        if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))    y_diff -= speed;
+        if (mode == Keys){
+            // Berechnung der Bewegung basierend auf den gedrückten Tasten
+            if (IsKeyDown(KEY_RIGHT) || IsKeyDown(KEY_D)) x += speed;
+            if (IsKeyDown(KEY_LEFT) || IsKeyDown(KEY_A))  x -= speed;
+            if (IsKeyDown(KEY_DOWN) || IsKeyDown(KEY_S))  y += speed;
+            if (IsKeyDown(KEY_UP) || IsKeyDown(KEY_W))    y -= speed;
 
-        diff = sqrt(x_diff * x_diff + y_diff * y_diff);
-        if (diff > visualizationRadius) {
-            float scale = (visualizationRadius) / diff;
-            x_diff *= scale;
-            y_diff *= scale;
+            //skaling der Werte, damit sie in die Visualisierung passen
+            dist = sqrt(x * x + y * y);
+            if (dist > visualizationRadius) {
+                error = true;
+                float scale = (visualizationRadius) / dist;
+                x *= scale;
+                y *= scale;
+            }
         }
+        else if (mode == External){
+            // Hier könnte man die Werte von x und y aus einer externen Quelle (z.B. Sensor, Netzwerk) lesen
+            x =200;
+            y = 900;
+            // Überprüfen, ob die Werte innerhalb des Visualisierungsradius liegen, andernfalls Fehler setzen
+            dist = sqrt(x * x + y * y);
+            if (dist > visualizationRadius) {
+                error = true;
+            }
+        }
+
 
         // Visualisierung zeichnen
         BeginDrawing();
@@ -45,11 +68,15 @@ int main() {
             // Visualisierungsebene
             DrawCircle(b/2, h/2, visualizationRadius, WHITE); 
             // Visualiserung des Balls
-            DrawCircleGradient(b/2+x_diff, h/2+y_diff, r_circl, RED, WHITE); 
+            DrawCircleGradient(b/2+x, h/2+y, r_circl, RED, WHITE); 
 
             // Rand der Visualisierungsebene
             DrawRing({(float)b/2, (float)h/2}, (float)visualizationRadius, (float)visualizationRadius + 300, 0, 360, 0, BLACK);
             
+            // Fehleranzeige
+            if (error) {
+                DrawText("Out of bounds!", 10, 10, 20, RED);
+            }
         EndDrawing();
     }
 
